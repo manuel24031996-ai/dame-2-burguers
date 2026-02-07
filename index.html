@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dame 2 Burguers | El Doble de Sabor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Montserrat:wght@400;700;900&family=Lobster&display=swap');
+
+        :root {
+            --logo-red: #9e2a2b;
+            --logo-orange: #e36414;
+            --logo-cream: #fffcf2;
+            --logo-brown: #331205;
+            --logo-yellow: #fb8b24;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--logo-cream);
+            color: var(--logo-brown);
+        }
+
+        .font-brand { font-family: 'Lobster', cursive; }
+        .font-impact { font-family: 'Bangers', cursive; letter-spacing: 2px; }
+
+        .paper-texture {
+            background-image: url('https://www.transparenttextures.com/patterns/p6.png');
+        }
+
+        /* Card Correction */
+        .card-vintage {
+            background-color: white;
+            border: 4px solid var(--logo-brown);
+            box-shadow: 10px 10px 0px var(--logo-brown);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            overflow: hidden;
+            border-radius: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            min-height: 480px;
+        }
+
+        .card-vintage:hover {
+            transform: translate(-6px, -6px);
+            box-shadow: 16px 16px 0px var(--logo-orange);
+        }
+
+        .img-container {
+            height: 280px;
+            width: 100%;
+            overflow: hidden;
+            background: #f8f8f8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 4px solid var(--logo-brown);
+            position: relative;
+        }
+
+        .img-product {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: #f1f1f1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            gap: 10px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--logo-orange);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #cart-sidebar {
+            transition: transform 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+            transform: translateX(100%);
+        }
+        #cart-sidebar.open { transform: translateX(0); }
+
+        .btn-retro {
+            background-color: var(--logo-red);
+            border: 2px solid var(--logo-brown);
+            box-shadow: 4px 4px 0px var(--logo-brown);
+            color: white;
+            transition: all 0.1s ease;
+        }
+
+        .btn-retro:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--logo-brown);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(51, 18, 5, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 20px;
+        }
+        .modal-overlay.open { display: flex; }
+
+        #chatbot-window {
+            display: none;
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 360px;
+            height: 550px;
+            background: white;
+            border: 4px solid var(--logo-brown);
+            border-radius: 20px;
+            box-shadow: 10px 10px 0px var(--logo-brown);
+            z-index: 100;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #chatbot-window.open { display: flex; }
+
+        .chat-bubble {
+            padding: 10px 14px;
+            border-radius: 18px;
+            margin-bottom: 10px;
+            max-width: 85%;
+            font-size: 0.9rem;
+            font-weight: 600;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .bot-msg { background: var(--logo-cream); border: 2px solid var(--logo-brown); align-self: flex-start; border-bottom-left-radius: 4px; }
+        .user-msg { background: var(--logo-orange); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .suggestion-chip {
+            white-space: nowrap;
+            font-size: 11px;
+            font-weight: 800;
+            border: 2px solid var(--logo-brown);
+            border-radius: 99px;
+            padding: 4px 12px;
+            background: white;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+        .suggestion-chip:hover {
+            background: var(--logo-yellow);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden paper-texture">
+
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 bg-[#331205] text-white py-3 shadow-2xl border-b-4 border-[#e36414]">
+        <div class="container mx-auto px-6 flex justify-between items-center">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+                <span class="text-3xl font-brand text-[#fffcf2]">Dame 2</span>
+                <span class="text-3xl font-impact text-[#fb8b24] italic">BURGER</span>
+            </div>
+            <div class="hidden lg:flex gap-6 font-bold uppercase text-[10px] tracking-tighter">
+                <a href="#menu" class="hover:text-orange-400 transition">Burguers</a>
+                <a href="#sides" class="hover:text-orange-400 transition">Acompañamientos</a>
+                <a href="#bebidas" class="hover:text-orange-400 transition">Bebidas</a>
+                <a href="#contacto" class="hover:text-orange-400 transition">Local</a>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="toggleCart()" class="relative p-2 text-2xl hover:text-yellow-500 transition">
+                    <i class="fas fa-shopping-basket"></i>
+                    <span id="cart-count" class="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full border-2 border-[#331205]">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="pt-32 pb-16 px-6 bg-[#331205] text-white text-center relative overflow-hidden">
+        <div class="container mx-auto max-w-2xl relative z-10">
+            <h1 class="text-6xl md:text-8xl font-impact mb-4 text-[#fb8b24] uppercase italic">Dame 2 o nada</h1>
+            <p class="text-xl italic font-bold text-gray-300 uppercase tracking-widest">Doble smash, doble sabor, doble felicidad</p>
+        </div>
+    </section>
+
+    <!-- Secciones de Menú -->
+    <section id="menu" class="py-16 px-6">
+        <div class="container mx-auto text-center">
+            <h2 class="text-6xl font-impact text-[#9e2a2b] mb-12 uppercase italic">Las Burguers</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12" id="burguer-list"></div>
+        </div>
+    </section>
+
+    <section id="sides" class="py-16 px-6 bg-white border-y-4 border-[#331205]">
+        <div class="container mx-auto text-center">
+            <h2 class="text-5xl font-impact text-[#331205] mb-12 uppercase italic">Para Acompañar</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10" id="sides-list"></div>
+        </div>
+    </section>
+
+    <section id="bebidas" class="py-16 px-6 bg-[#fb8b24]/10 border-b-4 border-[#331205]">
+        <div class="container mx-auto text-center">
+            <h2 class="text-5xl font-impact text-[#331205] mb-12 uppercase italic">Refrescos Fríos</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8" id="drinks-list"></div>
+        </div>
+    </section>
+
+    <!-- Ubicación Mejorada -->
+    <section id="contacto" class="py-20 px-6">
+        <div class="container mx-auto">
+            <h2 class="text-5xl font-impact text-[#331205] mb-10 text-center uppercase italic">Nuestra Ubicación</h2>
+            <div class="grid md:grid-cols-2 gap-10 items-center">
+                <div class="card-vintage p-2 h-[400px] min-h-0">
+                    <iframe 
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3272.181878345717!2d-56.175135024467595!3d-34.90184477284813!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x959f81ca9f8991a7%3A0xe213b35f2998a46b!2sJoaqu%C3%ADn%20de%20Salterain%201348%2C%2011200%20Montevideo%2C%20Departamento%20de%20Montevideo!5e0!3m2!1ses!2suy!4v1707240000000!5m2!1ses!2suy" 
+                        class="w-full h-full rounded-[2rem] border-0" allowfullscreen="" loading="lazy"></iframe>
+                </div>
+                <div class="space-y-6">
+                    <div class="bg-white border-4 border-[#331205] p-8 rounded-[2.5rem] shadow-[10px_10px_0px_#331205]">
+                        <h4 class="font-impact text-3xl text-[#e36414] uppercase mb-2 italic">Take Away & Pickup</h4>
+                        <p class="font-bold italic text-2xl mb-1">Joaquín de Salterain 1348</p>
+                        <p class="font-bold italic text-lg text-gray-500 mb-6 uppercase tracking-tighter">Apto 04, Montevideo</p>
+                        <div class="h-1 bg-[#331205] w-20 mb-6"></div>
+                        <p class="text-sm font-black italic uppercase text-[#9e2a2b]">Abierto: Lunes a Domingo</p>
+                        <p class="text-2xl font-impact italic text-[#331205]">19:00 - 00:30</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sidebar Carrito -->
+    <div id="cart-sidebar" class="fixed top-0 right-0 h-full w-full sm:w-96 bg-white z-[60] shadow-2xl border-l-8 border-[#331205] flex flex-col">
+        <div class="p-6 bg-[#331205] text-white flex justify-between items-center">
+            <h3 class="font-impact text-3xl uppercase italic tracking-widest">Mi Pedido</h3>
+            <button onclick="toggleCart()" class="text-2xl hover:text-orange-400 transition"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-4"></div>
+        <div class="p-6 border-t-8 border-[#331205] bg-[#fffcf2]">
+            <div class="flex justify-between text-3xl font-black mb-4 uppercase italic">
+                <span>Total:</span>
+                <span id="cart-total">$0</span>
+            </div>
+            <button onclick="openCheckoutModal()" class="w-full btn-retro py-4 font-impact text-2xl uppercase bg-[#e36414]">PEDIR POR WHATSAPP</button>
+        </div>
+    </div>
+
+    <!-- Modal Checkout -->
+    <div id="checkout-modal" class="modal-overlay">
+        <div class="bg-white border-8 border-[#331205] rounded-[3rem] p-8 max-w-md w-full shadow-[20px_20px_0px_#fb8b24] relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeCheckoutModal()" class="absolute top-4 right-4 text-2xl hover:text-red-600"><i class="fas fa-times"></i></button>
+            <h3 class="font-impact text-4xl uppercase italic mb-6 text-[#9e2a2b] text-center">Tus Datos</h3>
+            <div class="space-y-4">
+                <input type="text" id="order-name" class="w-full border-4 border-[#331205] p-3 rounded-2xl font-bold focus:outline-none focus:border-[#fb8b24]" placeholder="¿A nombre de quién?">
+                <input type="text" id="order-address" class="w-full border-4 border-[#331205] p-3 rounded-2xl font-bold focus:outline-none focus:border-[#fb8b24]" placeholder="Dirección de envío">
+                <input type="tel" id="order-phone" class="w-full border-4 border-[#331205] p-3 rounded-2xl font-bold focus:outline-none focus:border-[#fb8b24]" placeholder="Celular (ej: 099...)">
+                <textarea id="order-notes" rows="2" class="w-full border-4 border-[#331205] p-3 rounded-2xl font-bold" placeholder="Aclaraciones (sin cebolla, etc)"></textarea>
+            </div>
+            <button onclick="sendWhatsApp()" class="w-full btn-retro mt-8 py-4 font-impact text-2xl uppercase bg-[#25D366] flex items-center justify-center gap-3">
+                <i class="fab fa-whatsapp"></i> ENVIAR PEDIDO
+            </button>
+        </div>
+    </div>
+
+    <!-- Chatbot Window -->
+    <div id="chatbot-window">
+        <div class="p-4 bg-[#331205] text-white font-impact flex justify-between items-center shrink-0 italic">
+            <div class="flex items-center gap-2">
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span class="tracking-widest">D2-BOT ASISTENTE</span>
+            </div>
+            <button onclick="toggleChatbot()" class="hover:text-orange-400 transition"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="chat-content" class="flex-grow p-4 overflow-y-auto flex flex-col bg-gray-50/50">
+            <div class="chat-bubble bot-msg">¡Hola! Soy el asistente de Dame 2. ¿En qué te puedo ayudar? 🍔✨</div>
+        </div>
+        <div class="p-3 bg-white border-t border-gray-100 flex gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="botAction('horario')" class="suggestion-chip">🕒 Horarios</button>
+            <button onclick="botAction('envios')" class="suggestion-chip">🛵 Envíos</button>
+            <button onclick="botAction('recomendacion')" class="suggestion-chip">✨ Recomendación IA</button>
+        </div>
+        <div class="p-4 border-t-4 border-[#331205] bg-white flex gap-2">
+            <input type="text" id="chat-input" class="flex-grow border-2 border-[#331205] rounded-xl px-4 py-2 text-sm font-bold focus:outline-none" placeholder="Escribe aquí..." onkeypress="if(event.key === 'Enter') handleChatInput()">
+            <button onclick="handleChatInput()" class="bg-[#331205] text-white w-10 h-10 rounded-xl flex items-center justify-center"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <button onclick="toggleChatbot()" class="fixed bottom-6 right-6 w-16 h-16 bg-[#e36414] border-4 border-[#331205] rounded-full text-white text-3xl shadow-[6px_6px_0px_#331205] z-[100] transition-transform hover:scale-110 flex items-center justify-center">
+        <i class="fas fa-comment-dots"></i>
+    </button>
+
+    <footer class="bg-[#331205] text-white py-12 px-6 text-center border-t-8 border-[#fb8b24]">
+        <p class="font-brand text-4xl mb-4 text-[#fffcf2]">Dame 2 Burguers</p>
+        <p class="text-[10px] opacity-70 uppercase font-black tracking-[0.3em]">Montevideo, Uruguay © 2024</p>
+    </footer>
+
+    <script>
+        const apiKey = ""; 
+        const products = [
+            { id: 1, type: 'burger', name: "La D2 Clásica", price: 390, desc: "Doble smash con cheddar brillante.", prompt: "Gourmet double smash cheeseburger with melted cheddar cheese on a brioche bun, 3D animated style Pixar movie lighting, vibrant food illustration, white background" },
+            { id: 2, type: 'burger', name: "Bacon Bomb", price: 440, desc: "Bacon crocante y doble carne smash.", prompt: "Delicious burger with crispy bacon slices and double meat, 3D animated style, professional food photography animation, high contrast, white background" },
+            { id: 3, type: 'burger', name: "D2 Criolla", price: 450, desc: "Huevo a caballo, doble smash y cheddar.", prompt: "Smash burger with a glossy fried egg on top, melting cheese, 3D cartoon style, Pixar art style, delicious food rendering, white background" },
+            { id: 4, type: 'burger', name: "Blue Cheese", price: 470, desc: "Queso azul y cebollas caramelizadas.", prompt: "Gourmet burger with blue cheese crumbles and caramelized onions, 3D animated food art, Disney style lighting, white background" },
+            { id: 5, type: 'burger', name: "Veggie Power", price: 410, desc: "Medallón de falafel y palta.", prompt: "Green vegetarian burger with avocado and falafel, 3D animated style, vibrant colors, healthy food animation, white background" },
+            { id: 20, type: 'side', name: "Papas Clásicas", price: 180, desc: "Doradas y crujientes por fuera.", prompt: "Crispy golden french fries in a red and white striped bucket, 3D animated style, Pixar food art, white background" },
+            { id: 21, type: 'side', name: "Papas D2", price: 280, desc: "Con cheddar fundido y bacon bits.", prompt: "French fries loaded with melted cheese and bacon bits, 3D cartoon food illustration, vibrant lighting, white background" },
+            { id: 10, type: 'drink', name: "Coca-Cola", price: 120, desc: "600ml bien helada.", prompt: "Cold red soda bottle with water droplets, 3D animated style, Pixar art, refreshing beverage illustration, white background" },
+            { id: 11, type: 'drink', name: "Coca-Cola Zero", price: 120, desc: "600ml sin azúcar.", prompt: "Cold black soda bottle, 3D animated style, Disney lighting, refreshing beverage, white background" },
+            { id: 12, type: 'drink', name: "Fanta Naranja", price: 120, desc: "600ml sabor naranja.", prompt: "Orange soda bottle with bubbles, 3D cartoon style, vibrant orange color, white background" },
+            { id: 13, type: 'drink', name: "Sprite Zero", price: 120, desc: "600ml lima limón.", prompt: "Lemon lime soda bottle, green bottle, 3D animated art, refreshing look, white background" },
+            { id: 14, type: 'drink', name: "Agua Mineral", price: 100, desc: "500ml con o sin gas.", prompt: "Clear mineral water bottle, crystal clear water, 3D animated style, blue label, white background" }
+        ];
+
+        let cart = [];
+
+        async function generateImage(prompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            try {
+                const response = await fetch(url, { 
+                    method: 'POST', 
+                    body: JSON.stringify({ 
+                        instances: [{ prompt: prompt + ", detailed, clean, professional studio lighting" }], 
+                        parameters: { sampleCount: 1 } 
+                    }) 
+                });
+                const data = await response.json();
+                if (data.predictions?.[0]?.bytesBase64Encoded) {
+                    return `data:image/png;base64,${data.predictions[0].bytesBase64Encoded}`;
+                }
+                throw new Error("No image data");
+            } catch (e) { 
+                return 'https://via.placeholder.com/400x400?text=Food+Image'; 
+            }
+        }
+
+        async function init() {
+            const sections = { burger: 'burguer-list', side: 'sides-list', drink: 'drinks-list' };
+            
+            // Render basic cards first
+            for (const p of products) {
+                const card = document.createElement('div');
+                card.className = 'card-vintage';
+                card.innerHTML = `
+                    <div class="img-container" id="img-cont-${p.id}">
+                        <div class="loading-overlay">
+                            <div class="spinner"></div>
+                            <span class="text-[10px] font-black uppercase italic opacity-50">Cocinando imagen...</span>
+                        </div>
+                    </div>
+                    <div class="p-6 flex-grow flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-impact text-2xl uppercase italic leading-none text-[#331205]">${p.name}</h3>
+                                <span class="text-2xl font-black text-[#e36414] italic leading-none">$${p.price}</span>
+                            </div>
+                            <p class="text-[10px] font-bold text-gray-400 mb-6 italic uppercase tracking-widest">${p.desc}</p>
+                        </div>
+                        <button onclick="addToCart(${p.id})" class="btn-retro w-full py-4 font-impact text-xl uppercase bg-[#fb8b24] hover:bg-[#e36414] transition-colors">¡LO QUIERO!</button>
+                    </div>
+                `;
+                document.getElementById(sections[p.type]).appendChild(card);
+                
+                // Load images asynchronously
+                generateImage(p.prompt).then(src => {
+                    const cont = document.getElementById(`img-cont-${p.id}`);
+                    if (cont) {
+                        cont.innerHTML = `<img src="${src}" class="img-product" alt="${p.name}" onerror="this.src='https://via.placeholder.com/400x400?text=Food'">`;
+                    }
+                });
+            }
+        }
+
+        // --- FUNCIONES CARRITO ---
+        function toggleCart() { document.getElementById('cart-sidebar').classList.toggle('open'); }
+        function addToCart(id) {
+            const p = products.find(x => x.id === id);
+            cart.push({...p, cid: Date.now()});
+            updateCart();
+            if (cart.length === 1) toggleCart();
+        }
+        function updateCart() {
+            const items = document.getElementById('cart-items');
+            document.getElementById('cart-count').innerText = cart.length;
+            items.innerHTML = cart.map(i => `
+                <div class="flex justify-between items-center bg-gray-50 p-4 rounded-2xl border-2 border-[#331205] shadow-[4px_4px_0px_#331205]">
+                    <div>
+                        <p class="font-impact uppercase italic text-sm mb-1">${i.name}</p>
+                        <p class="font-black text-[#e36414] text-xs">$${i.price}</p>
+                    </div>
+                    <button onclick="remove(${i.cid})" class="text-red-600 p-2"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+            document.getElementById('cart-total').innerText = `$${cart.reduce((a, b) => a + b.price, 0)}`;
+        }
+        function remove(cid) { cart = cart.filter(x => x.cid !== cid); updateCart(); }
+
+        // --- FUNCIONES CHECKOUT ---
+        function openCheckoutModal() { if(cart.length) document.getElementById('checkout-modal').classList.add('open'); }
+        function closeCheckoutModal() { document.getElementById('checkout-modal').classList.remove('open'); }
+        function sendWhatsApp() {
+            const name = document.getElementById('order-name').value;
+            const address = document.getElementById('order-address').value;
+            if (!name || !address) return alert("Por favor completa nombre y dirección.");
+            
+            let msg = `🍔 *NUEVO PEDIDO DAME 2*\n\n👤 *Cliente:* ${name}\n📍 *Dirección:* ${address}\n\n*Detalle:*\n` + 
+                      cart.map(i => `• ${i.name} ($${i.price})`).join('\n') + 
+                      `\n\n💰 *Total:* ${document.getElementById('cart-total').innerText}`;
+            window.open(`https://wa.me/59893762470?text=${encodeURIComponent(msg)}`);
+        }
+
+        // --- FUNCIONES CHATBOT ---
+        function toggleChatbot() { document.getElementById('chatbot-window').classList.toggle('open'); }
+        function appendMsg(txt, type) {
+            const chat = document.getElementById('chat-content');
+            const div = document.createElement('div');
+            div.className = `chat-bubble ${type}-msg`;
+            div.innerText = txt;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function handleChatInput() {
+            const input = document.getElementById('chat-input');
+            const val = input.value.trim();
+            if(!val) return;
+            input.value = "";
+            appendMsg(val, 'user');
+            
+            const menuStr = products.map(p => `${p.name} ($${p.price}): ${p.desc}`).join(', ');
+            const res = await callGemini(val, `Eres el asistente de Dame 2 Burguers. Menú: ${menuStr}. Responde corto, buena onda y usa emojis.`);
+            appendMsg(res, 'bot');
+        }
+
+        async function botAction(type) {
+            if (type === 'horario') {
+                appendMsg("¿Qué horario tienen?", 'user');
+                appendMsg("¡Abrimos todos los días de 19:00 a 00:30! Ideal para el bajón nocturno. 🌙", 'bot');
+            } else if (type === 'envios') {
+                appendMsg("¿Llegan a mi casa?", 'user');
+                appendMsg("¡Sí! Cubrimos gran parte de Montevideo por PedidosYa o cadete propio si estás cerca de Cordón. 🛵", 'bot');
+            } else if (type === 'recomendacion') {
+                appendMsg("Recomiéndame algo rico", 'user');
+                const menuStr = products.map(p => `${p.name} ($${p.price})`).join(', ');
+                const res = await callGemini("Recomienda un combo de hamburguesa, acompañamiento y bebida del menú.", `Menú: ${menuStr}. Sé creativo y breve.`);
+                appendMsg(res, 'bot');
+            }
+        }
+
+        async function callGemini(prompt, sys) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], systemInstruction: { parts: [{ text: sys }] } })
+                });
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (e) { return "Lo siento, estoy fuera de servicio un momento. 🍔"; }
+        }
+
+        init();
+    </script>
+</body>
+</html>
